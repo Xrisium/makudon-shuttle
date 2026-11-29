@@ -32,4 +32,4 @@ node scripts/generate-windows-icons.cjs
 
 脚本校验新版主图标 SHA-256，生成母版、PNG、ICO、预览与来源记录；输入变化时须检查新几何再更新固定哈希。无需 Fredoka 字体，也不引入应用运行依赖。
 
-资源已完成独立解码、逐帧像素核对、尺寸 / 透明度检查及预览核对；当前 Windows 主机的 Win32 `LoadImageW` 已成功加载全部 10 个尺寸，返回正确宽高与 32bpp。当前没有原生程序，尚未嵌入 EXE，也未完成 Windows 10 实际窗口、任务栏与不同 DPI 的产品验收。后续集成时把 ICO 指定为 EXE 图标，并为窗口 / 任务栏设置应用身份及相应尺寸图像。当前资源面向免安装桌面程序，不包含 MSIX / Microsoft Store 专用清单资源。
+资源已完成独立解码、逐帧像素核对、尺寸 / 透明度检查及预览核对；当前 Windows 主机的 Win32 `LoadImageW` 已成功加载全部 10 个尺寸，返回正确宽高与 32bpp。离线版已把 ICO 嵌入 EXE，并为原生窗口设置 256px PNG；当前 Windows 10 窗口中已看到图标，更多任务栏尺寸与 DPI 组合仍需产品验收。当前资源面向免安装桌面程序，不包含 MSIX / Microsoft Store 专用清单资源。

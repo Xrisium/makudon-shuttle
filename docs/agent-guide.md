@@ -2,7 +2,7 @@
 
 ## 当前范围
 
-仅讨论、改文档和制作可交互例图。不建产品工程、不安装依赖、不构建、不操作手机。例图不代表 egui 已实现或技术验收通过。
+用户已确认侧栏适配，并授权实现 Windows 10 x64 离线 ZIP 验证版；另明确授权为同技术栈项目配置当前用户全局开发环境。连接功能仍为后续范围，不修改 Makudon，不操作手机。
 
 ## 接续
 
@@ -25,7 +25,7 @@ Android 遵循 Makudon docs/development.md、.local/android.json 和 scripts/and
 
 设备遵循其 docs/device-policy.md，模拟器优先，真机每次重新识别。历史 HUAWEI LIO-AN00 / API 31 不是固定目标，本轮不运行 adb、不安装、不抓真机截图。后续硬件测试按必要范围集中安排，不能以 ADB 通道代替正式 USB 链路。
 
-Rust 工具链未选定，不为文档讨论自行安装。Windows 10 x64 优先；先检查现有能力，再提出新增依赖。
+Rust 使用当前用户全局 rustup / Cargo，框架依赖由项目管理。全局默认 stable，本项目通过 rust-toolchain.toml 锁定 1.93.0，复用现有 MSVC 和 Windows SDK。环境说明见 development.md。
 
 ## 检查与 Git
 
