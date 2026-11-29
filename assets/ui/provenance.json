@@ -1,0 +1,18 @@
+{
+  "source": "Makudon Android Lucide vector paths",
+  "icons": {
+    "folder": "c8796e84a7c9ec2688591127391f944c9dbfc0d884f85fb6465b0362e49ae9c0",
+    "folder-open": "e727b249f3170a238b8a273da905f9f9a9d0cbdd86577b99aff8b5315241e4b0",
+    "folder-plus": "b3c7f3d79af60e52481164909d1b8a624d76c557fdf9009b876447080cf5c11f",
+    "file-text": "8da7136f67cb28d66c736fd11ca3ac785d3a872a5b5690161f715e8558ede5ed",
+    "file-plus": "50825fc4cf13bba7f8a678d5a98468ad53afac340ee8ef4ec33a6ebc36719f2f",
+    "image": "43748cb2eecf3a8b8e6bb0e0a280a80de4ee9b34990b12f1c483e27ab53cde92",
+    "settings": "9f4237f35ae356c3431a2396682ff72b37ff98dbf841c021a4f8e94fd0f68674",
+    "check": "e45cc327a2584861aa84bf81efa3a35fa0bfc69c1813adf505f26f9e8a36956e",
+    "close": "7edceb1f628b75776034a25a2729ccb917544614c76a4414d756bf38ab979046",
+    "search": "4c497749577ca709bae7827566196ea44e1fbc4880274680dcfe92fc6f7e0ba1",
+    "chevron-right": "5ff32a34e622c9fe208897c999e6a9ee0730e453d4d68399b81e9da48bb0403f",
+    "chevron-down": "d7cfed2646e9e74d0a0d4c55795cada7c7933bdeb03ffa926a1db368d8a6f571",
+    "back": "f36473bb16a9716a93e6eb8e1deb672b61bf29d2d63dc25eadcea68449237aef"
+  }
+}

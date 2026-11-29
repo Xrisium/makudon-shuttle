@@ -1,0 +1,21 @@
+{
+  "family": "Noto Sans SC",
+  "source_sha256": "a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da",
+  "fonttools": "4.67.0",
+  "coverage": "Full original cmap; no character subset",
+  "format": "Static TrueType, zlib compressed for embedding",
+  "faces": {
+    "regular": {
+      "weight": 400,
+      "bytes": 10595876,
+      "compressed_bytes": 6297343,
+      "sha256": "26305be85f5378dc7d53f3dfa6c852a7e46621b226423400c1821aca9fc01c41"
+    },
+    "medium": {
+      "weight": 500,
+      "bytes": 10589080,
+      "compressed_bytes": 6338833,
+      "sha256": "4f51884f1f441e767c55e6dcf028e10a8888174d9bcf52c59edd7495d640cf7d"
+    }
+  }
+}
