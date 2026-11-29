@@ -23,6 +23,12 @@
 
 不把本机结果扩大为干净虚拟机、所有显卡 / DPI、完整读屏、磁盘满、断电或手机实测。资源占用仍需进一步优化和扩大设备试用。
 
+## 协作与文档
+
+根 AGENTS.md 作为统一入口，Git 采用与 Makudon 相同的 main 串行、每轮自动细粒度提交、中文 Conventional Commits 和未经授权不推送规则；本仓库局部行尾 / 快进 / 清理配置已对齐。详见 [Git 工作流](git-workflow.md)。
+
+复用并适配了测试指南、数据安全、代码规范、架构边界和 task / ADR / 验收模板。README 继续面向用户，专题按索引加载，不继承手机操作授权。规范同步的范围和检查见[任务记录](tasks/0001-repository-workflow.md)，提交与未推送数以当轮 Git 状态为准。
+
 ## 全局开发环境
 
 Rust 使用标准用户目录 .cargo / .rustup，各项目共享。默认 stable 1.100.1，本项目锁定 1.93.0；rustfmt、Clippy、rust-src、rust-analyzer 与 VS Code 扩展已安装。复用现有 MSVC 14.44 与 Windows SDK，不改变机器 PATH、全局目标或 TLS。详见[开发环境](development.md)。

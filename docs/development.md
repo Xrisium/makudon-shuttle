@@ -45,6 +45,8 @@ Rust 面向当前 Windows 用户全局安装，各仓库共享编译器和下载
 
 字体生成用 `scripts/prepare-ui-assets.py --makudon <Makudon目录>`，需 Python 与 fontTools 4.67.0，生成完整覆盖的 400 / 500 字重并更新内部字体名和哈希。图标沿用 Android Lucide 路径。版权收集用 `python scripts/collect-licenses.py`；已有缓存时可离线运行。上述资源已入仓，不是普通 Cargo 构建或运行的前置步骤。
 
+Git 局部设置、行尾、忽略与提交规范见 [Git 工作流](git-workflow.md)，重新克隆时按该页设置本仓库；不修改全局配置。日常修改先按 [测试指南](testing.md) 选择针对性检查，不因提供 Check 入口而要求每次文字 / 文档变更全量构建。
+
 ## 可选工具
 
 CMake、Ninja、LLVM / Clang、MinGW、Node、Python、cargo-edit、cargo-watch 不属于当前 Rust / egui 基线。具体项目确实需要时再添加，不为准备环境安装全套工具。
