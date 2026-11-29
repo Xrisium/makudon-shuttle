@@ -2,3 +2,39 @@
 /target/
 /dist/
 *.partial
+
+# Generated binaries, backups, diagnostics and language caches.
+*.exe
+*.dll
+*.pdb
+*.zip
+*.log
+*.dmp
+*.hprof
+hs_err_pid*
+__pycache__/
+*.py[cod]
+/.venv/
+.pytest_cache/
+node_modules/
+
+# Local IDE / OS state; share deliberate project settings only.
+.vs/
+.idea/
+*.iml
+.vscode/*.local.*
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Credentials and signing material stay outside version control.
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.key
+*.pem
+keystore.properties

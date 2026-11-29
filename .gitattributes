@@ -1,8 +1,25 @@
-# Auto detect text files and perform LF normalization
-* text=auto
+# Match Makudon's text policy; retain explicit binary and provenance boundaries.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.exe binary
+*.dll binary
+*.pdb binary
+*.ico binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
+*.pdf binary
+*.zip binary
+*.jar binary
+*.ttf binary
+*.otf binary
+*.woff binary
+*.woff2 binary
+*.zlib binary
 
-# Preserve the bytes used by brand provenance hashes on Windows checkouts.
-*.svg text eol=lf
-assets/brand/provenance.json text eol=lf
-assets/platform/windows/provenance.json text eol=lf
-docs/licenses/*.txt text eol=lf
+# Keep upstream license whitespace and checksum-bound source bytes intact.
+docs/licenses/*.txt whitespace=-blank-at-eol,-blank-at-eof
+docs/licenses/upstream/* -text diff whitespace=-blank-at-eol,-blank-at-eof
