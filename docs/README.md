@@ -15,7 +15,7 @@ README 面向用户介绍产品；根 [AGENTS.md](../AGENTS.md) 保留少量始�
 | 图标、字标和许可 | [品牌规范](../assets/brand/README.md)、[第三方来源](../THIRD_PARTY_NOTICES.md)、[Windows 图标](../assets/platform/windows/README.md) |
 | 连接原理、USB 比较 | [连接方式](connections.md) |
 | 手机配合范围 | [Makudon 接入](makudon-integration.md) |
-| 已开始的复杂任务 | [任务模板](templates/task.md)、[仓库规范适配](tasks/0001-repository-workflow.md)、[自绘圆角窗口](tasks/0002-rounded-window.md) |
+| 已开始的复杂任务 | [任务模板](templates/task.md)、[仓库规范适配](tasks/0001-repository-workflow.md)、[自绘圆角窗口](tasks/0002-rounded-window.md)、[侧栏与主题预览](tasks/0003-sidebar-and-theme.md) |
 | 改变长期技术选择 | [ADR 索引](adr/README.md)、[ADR 模板](templates/adr.md) |
 
 ## 维护方式
