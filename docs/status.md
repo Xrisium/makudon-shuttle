@@ -1,6 +1,12 @@
 # 当前状态
 
-更新：2026-11-29。Windows 10 x64 离线 ZIP 验证版 0.1.0 已实现并生成本地单文件 EXE。采用已确认的侧栏布局，未修改 Makudon 或操作手机。
+更新：2026-12-13。Windows 10 x64 离线 ZIP 验证版 0.1.0 已加入自绘圆角窗口。
+
+## 自绘圆角窗口
+
+- 标题栏沿用当前主题页面色，左侧为 Makudon Shuttle 商标，右侧为最小化、最大化 / 还原与关闭按钮。普通窗口四角为 18 逻辑单位圆角，最大化时贴合工作区。
+- 在 Windows 10 22H2 x64、150% 缩放下，以隔离配置后台截图检查纸白和夜墨主题。四角裁切、标题区及缩放边缘命中、调整尺寸、双击和按钮操作通过。
+- 新本地预览为 `dist/MakudonShuttle-0.1.0-rounded-preview-windows-x64.exe`，旁附 SHA-256。待验证多屏混合 DPI、Windows 11、完整读屏和任务运行中关闭。详见[任务记录](tasks/0002-rounded-window.md)。
 
 ## 已交付范围
 
@@ -12,7 +18,7 @@
 - LocalAppData 配置，工作目录承载所有输出；最近 ZIP 与操作记录有上限。
 - Windows GUI x64 / 静态 CRT，单实例配置锁，未签名预览 EXE。
 
-本地试用文件位于 `dist/MakudonShuttle-0.1.0-preview-windows-x64.exe`，旁有 SHA-256；不表示已经发布到 GitHub。使用与限制见[试用说明](trial.md)，证据见[验证记录](validation.md)。
+早期离线版试用文件位于 `dist/MakudonShuttle-0.1.0-preview-windows-x64.exe`，旁附 SHA-256。使用与限制见[试用说明](trial.md)，早期验收见[验证记录](validation.md)。
 
 ## 检查结果
 
