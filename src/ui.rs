@@ -206,6 +206,132 @@ fn card(p: Palette) -> egui::Frame {
         .corner_radius(18)
         .inner_margin(18)
 }
+
+fn theme_sample(painter: &egui::Painter, rect: egui::Rect, theme: Theme) {
+    if theme == Theme::System {
+        let (light, dark) = rect.split_left_right_at_fraction(0.5);
+        for (half, palette, radius) in [
+            (
+                light,
+                Palette::of(Theme::Paper, false),
+                egui::CornerRadius {
+                    nw: 9,
+                    sw: 9,
+                    ..Default::default()
+                },
+            ),
+            (
+                dark,
+                Palette::of(Theme::Ink, false),
+                egui::CornerRadius {
+                    ne: 9,
+                    se: 9,
+                    ..Default::default()
+                },
+            ),
+        ] {
+            painter.rect_filled(half, radius, palette.bg);
+            let surface = half.shrink(8.0);
+            painter.rect_filled(surface, 6, palette.surface);
+            let inner = surface.shrink(6.0);
+            let line = egui::Rect::from_min_size(inner.min, Vec2::new(inner.width() * 0.65, 4.0));
+            painter.rect_filled(line, 2, palette.fg);
+        }
+    } else {
+        let palette = Palette::of(theme, false);
+        painter.rect_filled(rect, 9, palette.bg);
+        let surface = rect.shrink(8.0);
+        painter.rect_filled(surface, 6, palette.surface);
+        let inner = surface.shrink(7.0);
+        let title = egui::Rect::from_min_size(inner.min, Vec2::new(inner.width().min(46.0), 4.0));
+        let line = egui::Rect::from_min_size(
+            inner.min + Vec2::new(0.0, 8.0),
+            Vec2::new(inner.width() * 0.8, 3.0),
+        );
+        painter.rect_filled(title, 2, palette.fg);
+        painter.rect_filled(line, 2, palette.selected);
+    }
+}
+
+fn theme_option(ui: &mut egui::Ui, p: Palette, theme: Theme, selected: bool) -> egui::Response {
+    let size = Vec2::new(ui.available_width(), 96.0);
+    let (rect, response) = ui.allocate_exact_size(size, egui::Sense::click());
+    response.widget_info(|| {
+        egui::WidgetInfo::selected(
+            egui::WidgetType::RadioButton,
+            ui.is_enabled(),
+            selected,
+            theme.label(),
+        )
+    });
+    let outline = if selected {
+        (2.0, p.fg)
+    } else if response.hovered() || response.has_focus() {
+        (1.5, p.muted)
+    } else {
+        (1.0, p.line)
+    };
+    let painter = ui.painter();
+    let fill = if response.is_pointer_button_down_on() {
+        p.selected
+    } else {
+        p.surface
+    };
+    painter.rect(rect, 16, fill, outline, egui::StrokeKind::Inside);
+    if response.has_focus() {
+        painter.rect_stroke(
+            rect.expand(3.0),
+            19,
+            (1.0, p.muted),
+            egui::StrokeKind::Inside,
+        );
+    }
+    let preview = rect.shrink(8.0);
+    theme_sample(
+        painter,
+        egui::Rect::from_min_size(preview.min, Vec2::new(preview.width(), 48.0)),
+        theme,
+    );
+    let label_y = rect.bottom() - 21.0;
+    painter.text(
+        egui::pos2(rect.left() + 11.0, label_y),
+        egui::Align2::LEFT_CENTER,
+        theme.label(),
+        egui::TextStyle::Button.resolve(ui.style()),
+        p.fg,
+    );
+    if selected {
+        let center = egui::pos2(rect.right() - 19.0, label_y);
+        icon("check", p.fg, 18.0)
+            .paint_at(ui, egui::Rect::from_center_size(center, Vec2::splat(18.0)));
+    }
+    response
+}
+
+fn theme_picker(ui: &mut egui::Ui, p: Palette, current: Theme) -> Option<Theme> {
+    const GAP: f32 = 10.0;
+    const MIN_WIDTH: f32 = 112.0;
+    let columns = [6, 3, 2]
+        .into_iter()
+        .find(|&n| (MIN_WIDTH + GAP) * n as f32 <= ui.available_width() + GAP)
+        .unwrap_or(1);
+    let mut choice = None;
+    ui.scope(|ui| {
+        ui.spacing_mut().item_spacing = Vec2::splat(GAP);
+        for row in Theme::ALL.chunks(columns) {
+            ui.columns(columns, |cells| {
+                for (cell, &theme) in cells.iter_mut().zip(row) {
+                    if theme_option(cell, p, theme, theme == current).clicked() && theme != current
+                    {
+                        choice = Some(theme);
+                    }
+                }
+            });
+        }
+    });
+    choice
+}
+
 fn size(n: u64) -> String {
     if n >= 1024 * 1024 {
         format!("{:.1} MiB", n as f64 / 1_048_576.0)
@@ -1080,16 +1206,11 @@ impl Shuttle {
                 card(p).show(ui, |ui| {
                     ui.set_width(ui.available_width());
                     ui.label("主题");
-                    ui.horizontal_wrapped(|ui| {
-                        for theme in Theme::ALL {
-                            if ui
-                                .selectable_value(&mut self.settings.theme, theme, theme.label())
-                                .changed()
-                            {
-                                self.save();
-                            }
-                        }
-                    });
+                    if let Some(theme) = theme_picker(ui, p, self.settings.theme) {
+                        self.settings.theme = theme;
+                        self.save();
+                        ui.ctx().request_repaint();
+                    }
                     ui.separator();
                     ui.horizontal(|ui| {
                         ui.label("语言");
