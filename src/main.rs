@@ -1,6 +1,8 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod ui;
+#[cfg(windows)]
+mod window;
 
 fn main() {
     if let Err(error) = start() {
@@ -20,6 +22,7 @@ fn start() -> anyhow::Result<()> {
     let options = eframe::NativeOptions {
         viewport: eframe::egui::ViewportBuilder::default()
             .with_title("Makudon Shuttle")
+            .with_decorations(!cfg!(windows))
             .with_inner_size([1180.0, 780.0])
             .with_min_inner_size([920.0, 640.0])
             .with_icon(icon),

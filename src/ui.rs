@@ -80,6 +80,12 @@ fn icon(name: &str, color: Color32, size: f32) -> egui::Image<'static> {
         "image" => include_str!("../assets/ui/image.svg"),
         "check" => include_str!("../assets/ui/check.svg"),
         "close" => include_str!("../assets/ui/close.svg"),
+        #[cfg(windows)]
+        "minimize" => include_str!("../assets/ui/window/minus.svg"),
+        #[cfg(windows)]
+        "maximize" => include_str!("../assets/ui/window/square.svg"),
+        #[cfg(windows)]
+        "restore" => include_str!("../assets/ui/window/copy.svg"),
         _ => include_str!("../assets/ui/file-text.svg"),
     };
     let hex = format!("#{:02x}{:02x}{:02x}", color.r(), color.g(), color.b());
@@ -169,6 +175,8 @@ impl Drop for Saver {
     }
 }
 pub struct Shuttle {
+    #[cfg(windows)]
+    window: crate::window::Window,
     store: Arc<Store>,
     settings: Settings,
     saver: Saver,
@@ -198,6 +206,8 @@ impl Shuttle {
         settings: Settings,
         warning: Option<String>,
     ) -> anyhow::Result<Self> {
+        #[cfg(windows)]
+        let window = crate::window::Window::attach(cc)?;
         egui_extras::install_image_loaders(&cc.egui_ctx);
         let mut fonts = egui::FontDefinitions::default();
         for (name, bytes) in [
@@ -246,6 +256,8 @@ impl Shuttle {
         let dark = cc.egui_ctx.system_theme() == Some(egui::Theme::Dark);
         let palette = Palette::of(settings.theme, dark);
         let mut app = Self {
+            #[cfg(windows)]
+            window,
             store,
             target: settings.theme,
             system_dark: dark,
@@ -509,6 +521,87 @@ impl Shuttle {
         );
         ctx.set_style(style);
     }
+    #[cfg(windows)]
+    fn title_bar(&mut self, ctx: &egui::Context) {
+        const BUTTON_WIDTH: f32 = 38.0;
+        const BUTTON_HEIGHT: f32 = 36.0;
+        const GAP: f32 = 4.0;
+
+        let p = self.palette;
+        let maximized = ctx.input(|i| i.viewport().maximized.unwrap_or(false));
+        let (toggle_icon, toggle_label) = if maximized {
+            ("restore", "还原窗口")
+        } else {
+            ("maximize", "最大化")
+        };
+        let bar = egui::TopBottomPanel::top("title_bar")
+            .exact_height(54.0)
+            .show_separator_line(false)
+            .frame(
+                egui::Frame::new()
+                    .fill(p.bg)
+                    .inner_margin(egui::Margin::symmetric(16, 9)),
+            )
+            .show(ctx, |ui| {
+                ui.horizontal(|ui| {
+                    ui.spacing_mut().item_spacing.x = GAP;
+                    ui.spacing_mut().button_padding = Vec2::new(7.0, 5.0);
+                    ui.add(brand(p.fg, 232.0));
+                    let row_width = 3.0 * BUTTON_WIDTH + 2.0 * GAP;
+                    ui.add_space((ui.available_width() - row_width - GAP).max(0.0));
+                    let mut controls_left = 0.0;
+                    for (name, label, command) in [
+                        (
+                            "minimize",
+                            "最小化",
+                            Some(egui::ViewportCommand::Minimized(true)),
+                        ),
+                        (
+                            toggle_icon,
+                            toggle_label,
+                            Some(egui::ViewportCommand::Maximized(!maximized)),
+                        ),
+                        ("close", "关闭", None),
+                    ] {
+                        if name == "close" {
+                            let widgets = &mut ui.visuals_mut().widgets;
+                            let fill = p.bg.lerp_to_gamma(p.error, 0.16);
+                            widgets.hovered.weak_bg_fill = fill;
+                            widgets.active.weak_bg_fill = fill;
+                            widgets.hovered.fg_stroke.color = p.error;
+                            widgets.active.fg_stroke.color = p.error;
+                        }
+                        let response = ui
+                            .add(
+                                egui::Button::new(icon(name, Color32::WHITE, 16.0).alt_text(label))
+                                    .image_tint_follows_text_color(true)
+                                    .frame_when_inactive(false)
+                                    .corner_radius(11)
+                                    .min_size(Vec2::new(BUTTON_WIDTH, BUTTON_HEIGHT)),
+                            )
+                            .on_hover_text(label);
+                        if name == "minimize" {
+                            controls_left = response.rect.left();
+                        }
+                        if response.clicked() {
+                            if let Some(command) = command {
+                                ctx.send_viewport_cmd(command);
+                            } else if let Err(error) = self.window.request_close() {
+                                self.fail(format!("无法关闭窗口：{error}"));
+                            }
+                        }
+                    }
+                    controls_left
+                })
+                .inner
+            });
+        self.window.layout(
+            bar.response.rect.height(),
+            bar.response.rect.right() - bar.inner,
+            ctx.pixels_per_point(),
+            ctx.native_pixels_per_point().unwrap_or(1.0),
+        );
+    }
     fn sidebar(&mut self, ctx: &egui::Context) {
         let p = self.palette;
         egui::SidePanel::left("sidebar")
@@ -516,9 +609,12 @@ impl Shuttle {
             .resizable(false)
             .frame(egui::Frame::new().fill(p.bg).inner_margin(16))
             .show(ctx, |ui| {
-                ui.add_space(18.0);
-                ui.add(brand(p.fg, 232.0)).on_hover_text("Makudon Shuttle");
-                ui.add_space(36.0);
+                #[cfg(not(windows))]
+                {
+                    ui.add_space(18.0);
+                    ui.add(brand(p.fg, 232.0)).on_hover_text("Makudon Shuttle");
+                    ui.add_space(36.0);
+                }
                 for (page, name, label) in [
                     (Page::Files, "folder", "文件"),
                     (Page::Records, "file", "操作记录"),
@@ -1124,6 +1220,8 @@ impl eframe::App for Shuttle {
                 self.open(path.clone(), ctx);
             }
         }
+        #[cfg(windows)]
+        self.title_bar(ctx);
         self.sidebar(ctx);
         let p = self.palette;
         egui::TopBottomPanel::bottom("status")
