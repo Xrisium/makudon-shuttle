@@ -9,8 +9,9 @@ use windows_sys::Win32::{
         WindowsAndMessaging::{
             GetClientRect, GetWindowRect, HTBOTTOM, HTBOTTOMLEFT, HTBOTTOMRIGHT, HTCAPTION,
             HTCLIENT, HTLEFT, HTRIGHT, HTTOP, HTTOPLEFT, HTTOPRIGHT, IsIconic, IsZoomed,
-            PostMessageW, SPI_GETCLIENTAREAANIMATION, SystemParametersInfoW, WM_CLOSE,
-            WM_NCDESTROY, WM_NCHITTEST, WM_SIZE,
+            NCCALCSIZE_PARAMS, PostMessageW, SPI_GETCLIENTAREAANIMATION, SWP_NOSIZE,
+            SystemParametersInfoW, WINDOWPOS, WM_CLOSE, WM_NCCALCSIZE, WM_NCDESTROY, WM_NCHITTEST,
+            WM_SIZE, WM_WINDOWPOSCHANGING,
         },
     },
 };
@@ -185,6 +186,25 @@ unsafe extern "system" fn window_proc(
 ) -> LRESULT {
     let data = data as *const Chrome;
     match message {
+        WM_WINDOWPOSCHANGING if lparam != 0 && unsafe { IsIconic(hwnd) != 0 } => {
+            // Keep the window offscreen at its current size. Otherwise winit renders into
+            // the tiny minimized bounds and Windows stretches that frame on restore.
+            let pos = unsafe { &mut *(lparam as *mut WINDOWPOS) };
+            pos.flags |= SWP_NOSIZE;
+        }
+        WM_NCCALCSIZE if wparam != 0 && lparam != 0 && unsafe { IsIconic(hwnd) != 0 } => {
+            // A maximized window has invisible borders. Carry its client rect along
+            // with the window so even this transition preserves the exact drawable size.
+            let rects = unsafe { &mut (*(lparam as *mut NCCALCSIZE_PARAMS)).rgrc };
+            let [new, old, client] = *rects;
+            rects[0] = RECT {
+                left: new.left + (client.left - old.left),
+                top: new.top + (client.top - old.top),
+                right: new.right - (old.right - client.right),
+                bottom: new.bottom - (old.bottom - client.bottom),
+            };
+            return 0;
+        }
         WM_SIZE => {
             // Hold a reference across native calls in case the window is destroyed reentrantly.
             let chrome = unsafe {
