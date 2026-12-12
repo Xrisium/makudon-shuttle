@@ -9,7 +9,8 @@ use windows_sys::Win32::{
         WindowsAndMessaging::{
             GetClientRect, GetWindowRect, HTBOTTOM, HTBOTTOMLEFT, HTBOTTOMRIGHT, HTCAPTION,
             HTCLIENT, HTLEFT, HTRIGHT, HTTOP, HTTOPLEFT, HTTOPRIGHT, IsIconic, IsZoomed,
-            PostMessageW, WM_CLOSE, WM_NCDESTROY, WM_NCHITTEST, WM_SIZE,
+            PostMessageW, SPI_GETCLIENTAREAANIMATION, SystemParametersInfoW, WM_CLOSE,
+            WM_NCDESTROY, WM_NCHITTEST, WM_SIZE,
         },
     },
 };
@@ -17,6 +18,15 @@ use windows_sys::Win32::{
 const SUBCLASS_ID: usize = 1;
 const CORNER_RADIUS: f32 = 18.0;
 const RESIZE_BORDER: f32 = 6.0;
+
+pub fn animations_enabled() -> bool {
+    let mut enabled = 0_i32;
+    // SPI_GETCLIENTAREAANIMATION writes a BOOL. Prefer an immediate change if the query fails.
+    let result = unsafe {
+        SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, (&raw mut enabled).cast(), 0)
+    };
+    result != 0 && enabled != 0
+}
 
 #[derive(Default)]
 struct Chrome {

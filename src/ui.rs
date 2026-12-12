@@ -11,12 +11,95 @@ use std::sync::{
 };
 use std::thread::JoinHandle;
 
-#[derive(Clone, Copy, PartialEq)]
+#[derive(Clone, Copy, PartialEq, Hash)]
 enum Page {
     Files,
     Records,
     Settings,
 }
+
+const TRANSITION_MS: f64 = 240.0;
+
+fn transition_start(ctx: &egui::Context) -> f64 {
+    #[cfg(windows)]
+    if !crate::window::animations_enabled() {
+        return -1.0;
+    }
+    ctx.input(|i| i.time)
+}
+
+fn transition_progress(ctx: &egui::Context, started: f64) -> f32 {
+    let elapsed = ctx.input(|i| i.time) - started;
+    let progress = (elapsed * 1000.0 / TRANSITION_MS).clamp(0.0, 1.0) as f32;
+    if progress < 1.0 {
+        ctx.request_repaint();
+    }
+    progress
+}
+
+fn smoothstep(t: f32) -> f32 {
+    t * t * (3.0 - 2.0 * t)
+}
+
+#[derive(Clone, Copy)]
+struct PageFrame {
+    page: Page,
+    opacity: f32,
+    row: f32,
+}
+
+struct Navigation {
+    target: Page,
+    from: PageFrame,
+    started: f64,
+}
+
+impl Navigation {
+    fn new(page: Page) -> Self {
+        Self {
+            target: page,
+            from: PageFrame {
+                page,
+                opacity: 1.0,
+                row: page as u8 as f32,
+            },
+            started: -1.0,
+        }
+    }
+
+    fn select(&mut self, page: Page, ctx: &egui::Context) {
+        if self.target != page {
+            self.from = self.frame(ctx);
+            self.target = page;
+            self.started = transition_start(ctx);
+        }
+    }
+
+    fn frame(&self, ctx: &egui::Context) -> PageFrame {
+        const FADE_OUT_END: f32 = 90.0 / TRANSITION_MS as f32;
+        let t = transition_progress(ctx, self.started);
+        let row = egui::lerp(self.from.row..=self.target as u8 as f32, smoothstep(t));
+        // Fade through the page background so text and controls from two pages never overlap.
+        let (page, opacity) = if self.from.page == self.target {
+            (
+                self.target,
+                egui::lerp(self.from.opacity..=1.0, smoothstep(t)),
+            )
+        } else if t < FADE_OUT_END {
+            (
+                self.from.page,
+                self.from.opacity * (1.0 - smoothstep(t / FADE_OUT_END)),
+            )
+        } else {
+            (
+                self.target,
+                smoothstep((t - FADE_OUT_END) / (1.0 - FADE_OUT_END)),
+            )
+        };
+        PageFrame { page, opacity, row }
+    }
+}
+
 #[derive(Clone, Copy)]
 struct Palette {
     bg: Color32,
@@ -180,7 +263,7 @@ pub struct Shuttle {
     store: Arc<Store>,
     settings: Settings,
     saver: Saver,
-    page: Page,
+    navigation: Navigation,
     inventory: Option<Inventory>,
     plan: Option<DirectoryPlan>,
     selected: Option<String>,
@@ -267,7 +350,7 @@ impl Shuttle {
                 errors,
                 handle: Some(handle),
             },
-            page: Page::Files,
+            navigation: Navigation::new(Page::Files),
             inventory: None,
             plan: None,
             selected: None,
@@ -415,7 +498,7 @@ impl Shuttle {
                     self.selected = None;
                     self.preview.clear();
                     self.search.clear();
-                    self.page = Page::Files;
+                    self.navigation.select(Page::Files, ctx);
                     self.output = None;
                 }
                 Ok(Done::Scanned(plan)) => {
@@ -424,7 +507,7 @@ impl Shuttle {
                     self.selected = None;
                     self.preview.clear();
                     self.search.clear();
-                    self.page = Page::Files;
+                    self.navigation.select(Page::Files, ctx);
                     self.output = None;
                 }
                 Ok(Done::Preview(text)) => self.preview = text,
@@ -448,24 +531,15 @@ impl Shuttle {
         }
     }
     fn style(&mut self, ctx: &egui::Context) {
-        let now = ctx.input(|i| i.time);
         let dark = ctx.system_theme() == Some(egui::Theme::Dark);
         if self.target != self.settings.theme || dark != self.system_dark {
             self.from = self.palette;
             self.target = self.settings.theme;
             self.system_dark = dark;
-            self.transition = now;
+            self.transition = transition_start(ctx);
         }
-        let t = if self.transition < 0.0 {
-            1.0
-        } else {
-            ((now - self.transition) / 0.24).clamp(0.0, 1.0) as f32
-        };
-        let t = t * t * (3.0 - 2.0 * t);
+        let t = smoothstep(transition_progress(ctx, self.transition));
         self.palette = self.from.mix(Palette::of(self.target, dark), t);
-        if t < 1.0 {
-            ctx.request_repaint();
-        }
         let p = self.palette;
         let mut style = (*ctx.style()).clone();
         let mut v = if p.bg.r() < 80 {
@@ -546,9 +620,8 @@ impl Shuttle {
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = GAP;
                     ui.spacing_mut().button_padding = Vec2::new(7.0, 5.0);
-                    ui.add(brand(p.fg, 232.0));
                     let row_width = 3.0 * BUTTON_WIDTH + 2.0 * GAP;
-                    ui.add_space((ui.available_width() - row_width - GAP).max(0.0));
+                    ui.add_space((ui.available_width() - row_width).max(0.0));
                     let mut controls_left = 0.0;
                     for (name, label, command) in [
                         (
@@ -602,41 +675,48 @@ impl Shuttle {
             ctx.native_pixels_per_point().unwrap_or(1.0),
         );
     }
-    fn sidebar(&mut self, ctx: &egui::Context) {
+    fn sidebar(&mut self, ctx: &egui::Context) -> PageFrame {
         let p = self.palette;
         egui::SidePanel::left("sidebar")
-            .exact_width(264.0)
+            .exact_width(280.0)
             .resizable(false)
-            .frame(egui::Frame::new().fill(p.bg).inner_margin(16))
+            .frame(egui::Frame::new().fill(p.bg).inner_margin(20))
             .show(ctx, |ui| {
-                #[cfg(not(windows))]
-                {
-                    ui.add_space(18.0);
-                    ui.add(brand(p.fg, 232.0)).on_hover_text("Makudon Shuttle");
-                    ui.add_space(36.0);
-                }
+                ui.add_space(20.0);
+                ui.vertical_centered(|ui| ui.add(brand(p.fg, 220.0)));
+                ui.add_space(22.0);
+                let origin = ui.cursor().min;
+                let size = Vec2::new(ui.available_width(), 48.0);
+                let selection = ui.painter().add(egui::Shape::Noop);
                 for (page, name, label) in [
                     (Page::Files, "folder", "文件"),
                     (Page::Records, "file", "操作记录"),
                     (Page::Settings, "settings", "设置"),
                 ] {
-                    if ui
-                        .add(
-                            egui::Button::image_and_text(icon(name, p.fg, 21.0), label)
-                                .fill(if self.page == page {
-                                    p.selected
-                                } else {
-                                    Color32::TRANSPARENT
-                                })
-                                .stroke(egui::Stroke::NONE)
-                                .min_size(Vec2::new(232.0, 48.0))
-                                .corner_radius(24),
-                        )
-                        .clicked()
-                    {
-                        self.page = page;
+                    let response = ui.add(
+                        egui::Button::image_and_text(icon(name, p.fg, 21.0), label)
+                            .fill(Color32::TRANSPARENT)
+                            .stroke(egui::Stroke::NONE)
+                            .min_size(size)
+                            .corner_radius(24),
+                    );
+                    if response.has_focus() {
+                        ui.painter().rect_stroke(
+                            response.rect,
+                            24,
+                            (1.0, p.muted),
+                            egui::StrokeKind::Inside,
+                        );
+                    }
+                    if response.clicked() {
+                        self.navigation.select(page, ctx);
                     }
                 }
+                let frame = self.navigation.frame(ctx);
+                let offset = frame.row * (size.y + ui.spacing().item_spacing.y);
+                let rect = egui::Rect::from_min_size(origin + Vec2::new(0.0, offset), size);
+                ui.painter()
+                    .set(selection, egui::Shape::rect_filled(rect, 24, p.selected));
                 ui.with_layout(egui::Layout::bottom_up(egui::Align::Min), |ui| {
                     ui.label(
                         RichText::new("0.1.0 · 离线验证版")
@@ -645,7 +725,9 @@ impl Shuttle {
                     );
                     ui.label(RichText::new("让文稿，自由往返。").color(p.muted));
                 });
-            });
+                frame
+            })
+            .inner
     }
     fn files(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
         let p = self.palette;
@@ -1220,9 +1302,9 @@ impl eframe::App for Shuttle {
                 self.open(path.clone(), ctx);
             }
         }
+        let frame = self.sidebar(ctx);
         #[cfg(windows)]
         self.title_bar(ctx);
-        self.sidebar(ctx);
         let p = self.palette;
         egui::TopBottomPanel::bottom("status")
             .max_height(190.0)
@@ -1290,10 +1372,19 @@ impl eframe::App for Shuttle {
             });
         egui::CentralPanel::default()
             .frame(egui::Frame::new().fill(p.bg).inner_margin(24))
-            .show(ctx, |ui| match self.page {
-                Page::Files => self.files(ui, ctx),
-                Page::Records => self.records(ui),
-                Page::Settings => self.settings(ui),
+            .show(ctx, |ui| {
+                ui.push_id(frame.page, |ui| {
+                    if frame.page != self.navigation.target {
+                        // Block input on the outgoing page. The animation sets its own opacity.
+                        ui.disable();
+                    }
+                    ui.set_opacity(frame.opacity);
+                    match frame.page {
+                        Page::Files => self.files(ui, ctx),
+                        Page::Records => self.records(ui),
+                        Page::Settings => self.settings(ui),
+                    }
+                });
             });
         self.modals(ctx);
     }
