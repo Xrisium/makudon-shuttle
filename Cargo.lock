@@ -1660,6 +1660,7 @@ dependencies = [
  "fs2",
  "image",
  "miniz_oxide 0.8.9",
+ "raw-window-handle",
  "rfd",
  "serde",
  "serde_json",
