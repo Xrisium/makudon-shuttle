@@ -16,7 +16,7 @@
 
 ## 手机源码基础
 
-核对 C:\Projects\002_Tools\makudon 的 main，提交 b3024d6babdbaa36c2ec375dc74189270a56386b，读取时工作树干净。
+核对同级仓库 `../makudon` 的 main，提交 b3024d6babdbaa36c2ec375dc74189270a56386b，读取时工作树干净。
 
 | 能力 | 当前行为 | 桌面边界 |
 | --- | --- | --- |
