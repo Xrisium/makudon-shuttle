@@ -1,4 +1,4 @@
-param([string]$Makudon='C:\Projects\002_Tools\makudon')
+param([string]$Makudon=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..\makudon')))
 $ErrorActionPreference='Stop'
 $repo=Split-Path $PSScriptRoot -Parent
 Set-Location $repo
